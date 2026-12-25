@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2023년 지역별 범죄 발생률 | 경남 시군과 전국 시도</title>
+<style>
+:root { color-scheme:dark; --gold:#ffc000; --quiet:#bcbcbc; --rule:#383838 }
+* { box-sizing:border-box }
+body {
+  margin:0; background:#000; color:#fff; word-break:keep-all;
+  font:16px/1.5 Arial,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-variant-numeric:tabular-nums; letter-spacing:-.025em;
+}
+h1,h2,p,figure,dl,dd { margin:0 }
+button,select { border-radius:0; background:#000; color:inherit; border:1px solid #777; font:inherit; cursor:pointer }
+button:hover,select:hover { background:#202020 }
+:focus-visible { outline:2px solid white; outline-offset:3px }
+a { color:#fff; text-underline-offset:3px }
+main { width:min(1280px,93%); margin:auto }
+header,.controls,.scopes,.line,.legendHead,.tableHead { display:flex; align-items:center }
+header { justify-content:space-between; align-items:flex-end; gap:24px; padding:36px 0 25px; border-bottom:1px solid #848484 }
+.kicker { font-size:13px; font-weight:600; color:var(--quiet); letter-spacing:.09em }
+h1 { font-size:clamp(36px,3.9vw,56px); letter-spacing:-.065em; line-height:1.15; margin-top:9px }
+.controls { gap:16px }
+.scopes button,select { min-height:48px; font-weight:600; padding:0 17px; font-size:15px }
+.scopes button { min-width:116px }
+.scopes button[aria-pressed=true] { color:#000; background:var(--gold); border-color:var(--gold) }
+.scopes button[aria-pressed=true]:hover { background:#e8b200 }
+.selectBox { position:relative }
+.selectBox::after {
+  content:""; width:8px; height:8px; border:solid white; border-width:0 2px 2px 0;
+  position:absolute; top:calc(50% - 7px); right:18px; transform:rotate(45deg); pointer-events:none
+}
+select { appearance:none; width:100%; min-width:224px; padding-right:45px }
+.layout { display:grid; grid-template-columns:1.48fr 1fr; gap:clamp(30px,5.2vw,86px); padding:28px 0 38px }
+figure,aside { min-width:0 }
+.legendHead,.tableHead,.line { justify-content:space-between; gap:8px }
+.legendHead,.tableHead p,.unit,.guide { color:var(--quiet); font-size:13px }
+.legendHead strong { font-size:15px; color:white }
+#map { display:block; width:100%; margin:0 auto; max-height:clamp(540px,69vh,770px); overflow:visible }
+.region { stroke:#828282; stroke-width:1.25; stroke-linejoin:round; fill-rule:evenodd; cursor:pointer }
+.region:hover { stroke:white; stroke-width:3 }
+.region:focus-visible { outline:none; stroke:white; stroke-width:4; stroke-dasharray:7 3 }
+#selectedOuter,#selectedInner { fill:none; stroke-linejoin:round; pointer-events:none }
+#selectedOuter { stroke:#000; stroke-width:6.5 }
+#selectedInner { stroke:#ffc000; stroke-width:3.8 }
+.mapLabel { paint-order:stroke; stroke-width:4; stroke-linejoin:round; font-size:22px; font-weight:700; letter-spacing:-.04em; cursor:pointer; user-select:none }
+.callout,.mapLabel.active { paint-order:stroke; stroke:#000; stroke-width:5; stroke-linejoin:round; fill:#fff }
+.leader { pointer-events:none; fill:none; stroke-width:2; stroke:white }
+.leader.halo { stroke:#000; stroke-width:4 }
+#scale { position:relative; display:flex; height:16px; margin:0 1px 34px; outline:1px solid #666 }
+#scale span { flex:1; border-right:1px solid #000 }
+#scale span:last-child { border:0 }
+#scale b { position:absolute; top:20px; font-size:14px; font-weight:500; transform:translateX(-50%) }
+.guide { display:flex; justify-content:space-between; gap:10px }
+#summary { padding:0 0 24px }
+#detailType { font-size:14px; color:var(--quiet) }
+#place { margin:4px 0 10px; font-size:34px; line-height:1.25; letter-spacing:-.055em }
+#rate { font-size:clamp(48px,5.2vw,76px); line-height:1.1; font-weight:500; letter-spacing:-.055em }
+#rateUnit { font-size:20px; margin-left:5px }
+.numberLine { margin-bottom:18px; display:flex; align-items:baseline; flex-wrap:wrap; column-gap:12px }
+.metrics { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:0 0 18px }
+dt { font-size:13px; color:var(--quiet) }
+dd { font-size:20px; font-weight:600; letter-spacing:-.035em }
+.metrics div+div { border-left:1px solid var(--rule); padding-left:20px }
+#comparison { font-size:14px }
+.comparisonTrack { position:relative; height:7px; background:#292929; margin:10px 0 9px }
+#regionalBar { height:100%; display:block; background:#fff }
+#referenceTick { position:absolute; width:3px; height:19px; background:#fff; top:-6px; outline:2px solid black }
+#delta { color:#ddd; font-size:14px }
+.tableHead { padding-top:18px; border-top:1px solid #888 }
+.tableHead h2 { font-size:20px; letter-spacing:-.045em }
+.tableHead a { font-size:13px; display:none }
+.gridScroll { max-height:clamp(260px,38vh,430px); overflow:auto; scrollbar-color:#666 #181818 }
+table { border-collapse:separate; border-spacing:0; width:100%; text-align:right; white-space:nowrap; font-size:15px }
+th { padding:0; font-weight:500; font-size:14px; position:sticky; top:0; background:black; z-index:1; border-bottom:1px solid #888 }
+th button,td button { background:none; font-size:inherit; padding:0; text-align:inherit; height:44px; width:100%; border:none }
+th button { color:var(--quiet) }
+th button::after { content:""; display:inline-block; width:0 }
+th[aria-sort=ascending] button::after { content:" ↑"; width:auto }
+th[aria-sort=descending] button::after { content:" ↓"; width:auto }
+th:not([aria-sort=none]) button { color:white; font-weight:700 }
+td { height:44px; border-bottom:1px solid var(--rule); padding:0 6px; letter-spacing:-.01em }
+th { padding:0 6px }
+td:first-child,th:first-child { text-align:left; padding-left:8px }
+td:last-child,th:last-child { padding-right:9px }
+tbody tr { cursor:pointer }
+tbody tr:hover { background:#191919 }
+tbody tr.current { background:#303030; font-weight:700 }
+tr.current td:first-child { border-left:3px solid #fff; padding-left:5px }
+td i { display:inline-block; width:11px; height:11px; margin:0 9px 0 0; border:1px solid #888; vertical-align:1px }
+th button:focus-visible,td button:focus-visible { outline-offset:-2px }
+footer { border-top:1px solid #888; padding:22px 0 48px; display:grid; grid-template-columns:1fr 1fr; gap:5vw;
+  color:var(--quiet); font-size:14px; line-height:1.75 }
+footer h2 { font-size:16px; margin-bottom:8px; color:white }
+footer p+p { margin-top:7px }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+@media(max-width:1023px) {
+  header { align-items:flex-start; flex-direction:column; gap:20px; padding:24px 0 16px }
+  .layout { grid-template-columns:1.1fr 1fr; gap:24px }
+  .mapLabel { font-size:25px }
+  .guide { display:block }
+  .guide span { display:block }
+  table { font-size:14px }
+  td,th { padding:0 3px }
+}
+@media(max-width:830px) {
+  main { width:min(92%,650px) }
+  .layout,footer { grid-template-columns:1fr }
+  .layout { padding:18px 0 32px }
+  .guide { display:flex; flex-wrap:wrap; gap:4px }
+  .controls { width:100%; gap:10px }
+  .selectBox { flex:1 }
+  #map { max-height:none }
+  #summary { border-top:1px solid var(--rule); padding:18px 0 }
+  #place { font-size:29px }
+  #rate { font-size:52px }
+  .gridScroll { max-height:none; overflow:visible }
+  .tableHead a { display:block }
+  td,th { padding:0 6px }
+  .tableHead { flex-wrap:wrap }
+  footer { gap:22px }
+}
+@media(max-width:520px) {
+  header { padding-top:21px; gap:16px }
+  h1 { font-size:clamp(30px,8.5vw,40px) }
+  .controls { flex-direction:column; align-items:stretch }
+  .scopes button { flex:1 }
+  .mapLabel { font-size:27px }
+  .guide,.legendHead,.tableHead p,th { font-size:12px }
+  .legendHead strong { font-size:13px }
+  #scale b { font-size:13px }
+  td,th { padding:0 2px }
+  td:first-child,th:first-child { padding-left:4px }
+  tr.current td:first-child { padding-left:1px }
+  td:last-child,th:last-child { padding-right:4px }
+  td i { margin-right:5px; width:9px; height:9px }
+  .metrics { gap:10px }
+  .metrics div+div { padding-left:14px }
+  dd { font-size:18px }
+}
+@media(max-width:365px) {
+  table { font-size:12px }
+  td i { display:none }
+  .legendHead { align-items:flex-start; flex-direction:column; gap:2px }
+  .tableHead h2 { font-size:17px }
+}
+@media print {
+  body { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+  .layout { grid-template-columns:1.15fr 1fr; gap:20px }
+  .gridScroll { max-height:none; overflow:visible }
+  td,th,td button,th button { height:22px; font-size:11px }
+  footer { break-inside:avoid }
+}
+</style>
+</head>
+<body>
+<main id="top">
+<header>
+  <div>
+    <p class="kicker">2023　/　경찰청 범죄통계</p>
+    <h1>지역별 범죄 발생률</h1>
+  </div>
+  <div class="controls">
+    <div class="scopes" role="group" aria-label="지도 범위">
+      <button id="gn" aria-pressed="true">경남 시·군</button>
+      <button id="kr" aria-pressed="false">전국 시도</button>
+    </div>
+    <label class="selectBox"><span class="sr">범죄 유형</span><select id="type"></select></label>
+  </div>
+</header>
+<noscript>지도를 보려면 자바스크립트를 켜 주세요.</noscript>
+<div class="layout">
+  <figure>
+    <div class="legendHead"><strong id="areaTitle"></strong><span>지도나 표에서 지역을 선택하세요.</span></div>
+    <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" role="group" aria-labelledby="areaTitle" aria-describedby="legend">
+      <g id="areas"></g><path id="selectedOuter"/><path id="selectedInner"/>
+      <g id="leaders" aria-hidden="true"></g><g id="labels" aria-hidden="true"></g>
+    </svg>
+    <figcaption id="legend">
+      <div id="scale"></div>
+      <div class="guide"><span>인구 10만 명당 발생 건수</span><span>경계값은 오른쪽 구간에 포함</span></div>
+    </figcaption>
+  </figure>
+  <aside>
+    <section id="summary" aria-live="polite" aria-atomic="true">
+      <p id="detailType"></p>
+      <h2 id="place"></h2>
+      <div class="numberLine"><div><span id="rate"></span><span id="rateUnit">건</span></div><span class="unit">인구 10만 명당</span></div>
+      <dl class="metrics">
+        <div><dt>발생 건수</dt><dd id="count"></dd></div>
+        <div><dt>주민등록인구</dt><dd id="pop"></dd></div>
+      </dl>
+      <div class="line" id="comparison"><span id="reference"></span><span id="refRate"></span></div>
+      <div class="comparisonTrack" aria-hidden="true"><span id="regionalBar"></span><i id="referenceTick"></i></div>
+      <p id="delta"></p>
+    </section>
+    <div class="tableHead">
+      <h2 id="tableTitle">지역별 통계</h2>
+      <p>열 제목을 눌러 정렬</p><a href="#top">지도 보기 ↑</a>
+    </div>
+    <div class="gridScroll" id="gridScroll">
+      <table>
+        <caption id="tableCaption" class="sr"></caption>
+        <thead><tr>
+          <th scope="col"><button data-sort="name">지역</button></th>
+          <th scope="col"><button data-sort="count">건수</button></th>
+          <th scope="col"><button data-sort="pop">인구(명)</button></th>
+          <th scope="col"><button data-sort="rate" aria-label="인구 10만 명당 발생 건수">10만 명당</button></th>
+        </tr></thead>
+        <tbody id="entries"></tbody>
+      </table>
+    </div>
+  </aside>
+</div>
+<footer>
+  <section>
+    <h2>집계 기준</h2>
+    <p>발생률은 2023년 한 해 동안 해당 지역에서 발생한 범죄 건수를 12월 말 주민등록인구로 나눈 뒤 10만을 곱한 값이다. 경남과 전국의 발생률은 각 범위의 총건수와 총인구로 계산했다.</p>
+    <p>주민등록인구에서 외국인은 제외했다. 범죄는 발생 장소를 기준으로 집계하므로 방문객이 관련된 사건도 포함될 수 있다. 주민 개인의 피해 확률을 뜻하지 않는다.</p>
+    <p>국외 발생분은 제외했다. 2023년 7월 대구로 편입된 군위군은 연말 행정구역에 맞춰 경북과 대구의 기록을 대구에 합산했다.</p>
+  </section>
+  <section>
+    <h2>범례와 자료 출처</h2>
+    <p>전체 범죄는 2,400건부터 3,300건까지 300건 간격으로 구분했다. 중분류별로 전국 발생률의 50%, 80%, 120%, 150%를 유효숫자 두 자리로 반올림해 경계를 정했다. 지도 색은 반올림 전 발생률로 정했다.</p>
+    <p>경찰청 <a href="https://www.data.go.kr/data/3074462/fileData.do">범죄 발생 지역별 통계</a> · 행정안전부 <a href="https://jumin.mois.go.kr/">주민등록 인구통계</a></p>
+    <p>지도는 <a href="https://sgis.kostat.go.kr/">통계청 통계지리정보서비스(SGIS)</a>가 공공누리 제1유형으로 개방한 행정동 경계를 <a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a>가 가공한 자료(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)를 사용했다. 2023년 12월 31일 경계를 단순화하고 창원 5개 구를 합쳤다.</p>
+  </section>
+</footer>
+</main>
+<script>
+'use strict';
+const data=__MAP_DATA__;
+const $ = id => document.getElementById(id);
+const palette = ['#DDEEEB','#9DCCC7','#54A09F','#176C70','#032F30'];
+const all = '전체 범죄';
+const names = {gn:'경남',kr:'전국'};
+const choices = {gn:'창원시',kr:'경남'};
+const number = n => n.toLocaleString('ko-KR');
+const rateOf = row => row.count / row.pop * 1e5;
+let scope = 'gn', type = all, sortBy = 'rate', order = -1;
+let rows, total, cuts, digits;
+const fmt = value => value.toLocaleString('ko-KR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+const band = value => cuts.filter(c => value >= c).length;
+
+function summary(regions) {
+  const count = regions.reduce((s,r) => s + r.counts[type], 0);
+  const pop = regions.reduce((s,r) => s + r.pop, 0);
+  return rateOf({count,pop});
+}
+
+function svg(tag, attrs, parent) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key,value] of Object.entries(attrs)) el.setAttribute(key, value);
+  parent.append(el);
+  return el;
+}
+
+function drawMap() {
+  for (const id of ['areas','leaders','labels','scale']) $(id).replaceChildren();
+  $('areaTitle').textContent = (scope==='gn' ? '경남 18개 시·군' : '전국 17개 시도') + ' · ' + type;
+  for (const [i,color] of palette.entries()) {
+    const swatch = document.createElement('span');
+    swatch.style.backgroundColor = color;
+    $('scale').append(swatch);
+    if (i < cuts.length) {
+      const tick = document.createElement('b');
+      tick.textContent = number(cuts[i]);
+      tick.style.left = (i+1)*20+'%';
+      $('scale').append(tick);
+    }
+  }
+  rows.forEach(row => {
+    const idx = band(row.rate);
+    const text = row.name+' · '+number(row.count)+'건 · 인구 10만 명당 '+fmt(row.rate)+'건';
+    const path = svg('path',{d:row.path,fill:palette[idx],class:'region',role:'button',tabindex:0,'aria-label':text},$('areas'));
+    svg('title',{},path).textContent = text;
+    const pick = () => select(row.name,true);
+    path.addEventListener('click',pick);
+    path.addEventListener('keydown',e => {
+      if (e.key==='Enter' || e.key===' ') { e.preventDefault(); pick(); }
+    });
+    const [x,y] = row.pos;
+    if (row.anchor) {
+      const [ax,ay] = row.anchor;
+      const direction = Math.sign(ax-x);
+      const end = x + direction*(row.name.length*14+8);
+      const points = ax+','+ay+' '+(end+direction*20)+','+y+' '+end+','+y;
+      for (const cls of ['leader halo','leader']) {
+        svg('polyline',{points,class:cls},$('leaders'));
+      }
+      svg('circle',{cx:ax,cy:ay,r:4,fill:'white',stroke:'black'},$('leaders'));
+    }
+    const label = svg('text',{x,y,dy:'.34em','text-anchor':'middle',
+      fill:idx<3?'#000':'#fff',stroke:palette[idx],class:'mapLabel'+(row.anchor?' callout':'')},$('labels'));
+    label.textContent = row.name;
+    label.addEventListener('click',pick);
+    row.shape = path;
+    row.label = label;
+  });
+}
+
+function drawTable() {
+  $('tableCaption').textContent = $('areaTitle').textContent+' 발생 건수와 인구 10만 명당 발생률';
+  $('entries').replaceChildren();
+  for (const button of document.querySelectorAll('[data-sort]')) {
+    const current = button.dataset.sort===sortBy;
+    button.parentElement.setAttribute('aria-sort',current ? (order===1?'ascending':'descending') : 'none');
+  }
+  const sorted = rows.slice().sort((a,b) => {
+    const byName = a.name.localeCompare(b.name,'ko');
+    return order * (sortBy==='name' ? byName : a[sortBy]-b[sortBy]) || byName;
+  });
+  for (const row of sorted) {
+    const tr = $('entries').insertRow();
+    const button = document.createElement('button');
+    const chip = document.createElement('i');
+    chip.style.backgroundColor = palette[band(row.rate)];
+    button.append(chip,row.name);
+    tr.insertCell().append(button);
+    for (const val of [number(row.count),number(row.pop),fmt(row.rate)]) tr.insertCell().textContent=val;
+    tr.addEventListener('click',() => {
+      select(row.name,false);
+      if (window.matchMedia('(max-width:830px)').matches) $('summary').scrollIntoView({block:'nearest'});
+    });
+    row.tr = tr;
+    row.button = button;
+  }
+  $('gridScroll').scrollTop = 0;
+}
+
+function select(name, syncTable) {
+  choices[scope] = name;
+  const active = rows.find(r => r.name===name);
+  for (const row of rows) {
+    const selected = row===active;
+    row.shape.setAttribute('aria-pressed',selected);
+    row.label.classList.toggle('active',selected);
+    row.button.setAttribute('aria-pressed',selected);
+    row.tr.classList.toggle('current',selected);
+  }
+  for (const id of ['selectedOuter','selectedInner']) $(id).setAttribute('d',active.path);
+  $('detailType').textContent = type;
+  $('place').textContent = name;
+  $('rate').textContent = fmt(active.rate);
+  $('count').textContent = number(active.count)+'건';
+  $('pop').textContent = number(active.pop)+'명';
+  $('reference').textContent = names[scope]+' 전체 · 인구 10만 명당';
+  $('refRate').textContent = fmt(total)+'건';
+  const max = Math.max(total, active.rate, 0.001) * 1.05;
+  $('regionalBar').style.width = active.rate/max*100+'%';
+  $('referenceTick').style.left = total/max*100+'%';
+  const difference = active.rate-total;
+  const comparison = Math.abs(difference)<0.5*10**(-digits)
+    ? '전체와 같은 수준' : '전체보다 '+fmt(Math.abs(difference))+'건 '+(difference>0?'높음':'낮음');
+  $('delta').textContent = names[scope]+' '+comparison;
+  if (syncTable) {
+    const container = $('gridScroll');
+    const activeBox = active.tr.getBoundingClientRect();
+    const bounds = container.getBoundingClientRect();
+    if (container.scrollHeight > container.clientHeight &&
+        (activeBox.top < bounds.top+45 || activeBox.bottom > bounds.bottom)) {
+      container.scrollTop += activeBox.top-bounds.top-container.clientHeight/2;
+    }
+  }
+}
+
+function render() {
+  rows = data[scope].map(r => ({...r,count:r.counts[type],rate:rateOf({count:r.counts[type],pop:r.pop})}));
+  total = summary(data[scope]);
+  const national = summary(data.kr);
+  cuts = type===all ? [2400,2700,3000,3300] : [0.5,0.8,1.2,1.5].map(k=>Number((national*k).toPrecision(2)));
+  digits = national>=10 ? 1 : national>=1 ? 2 : 3;
+  for (const id of ['gn','kr']) $(id).setAttribute('aria-pressed',id===scope);
+  drawMap();
+  drawTable();
+  select(choices[scope],false);
+}
+
+for (const id of ['gn','kr']) $(id).addEventListener('click',()=>{ scope=id; render(); });
+const categories = Object.keys(data.gn[0].counts).filter(t=>t!==all).sort((a,b)=>a.localeCompare(b,'ko'));
+for (const name of [all,...categories]) $('type').add(new Option(name,name));
+$('type').value = all;
+$('type').addEventListener('change',e=>{ type=e.target.value; render(); });
+for (const button of document.querySelectorAll('[data-sort]')) {
+  button.addEventListener('click',()=>{
+    const key = button.dataset.sort;
+    order = key===sortBy ? -order : key==='name' ? 1 : -1;
+    sortBy = key;
+    drawTable();
+    select(choices[scope],false);
+  });
+}
+render();
+</script>
+</body>
+</html>
