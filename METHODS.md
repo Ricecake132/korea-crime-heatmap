@@ -90,7 +90,7 @@
 | 경남 전체 절도 건수 | 경남에서 발생한 절도 중 진주에서 발생한 비중 | 2,930 ÷ 14,296 = 20.5% |
 | 지역 내 전체 범죄 건수 | 진주에서 발생한 범죄 중 절도가 차지한 비중 | 2,930 ÷ 10,767 = 27.2% |
 
-경남과 다른 시·도의 범죄 구성을 비교할 때는 전국 발생 건수 상위 8개 중분류를 골랐다. 비교 대상인 나머지 16개 시·도는 건수를 합산해 비중을 구했다. 분모에는 그림에 없는 유형까지 38개 중분류를 모두 포함했다. 비중 차이는 반올림 전 수치로 계산했다.
+경남과 다른 시·도의 범죄 구성을 비교할 때는 전국 발생 건수 상위 8개 중분류를 골랐다. 비교 대상인 나머지 16개 시·도는 건수를 합산해 비중을 구했다. 분모에는 그림에 없는 유형까지 38개 중분류를 모두 포함했다. 비중 차이는 반올림 전 수치로 계산했다. 예를 들어 손괴 비중은 경남이 3.5464%, 나머지 16개 시·도가 3.5539%다. 소수점 둘째 자리까지 표시하면 둘 다 3.55%지만, 두 값의 차이를 먼저 구해 반올림하면 −0.01%포인트다.
 
 ## 분석 재현
 
@@ -107,6 +107,7 @@ python scripts/concentration.py
 python scripts/regional_profile.py
 python scripts/compare_regions.py
 python scripts/maps.py
+python scripts/overview.py
 python scripts/composition.py
 ```
 
@@ -114,8 +115,20 @@ python scripts/composition.py
 |:---|:---|:---|
 | 원본 대조 | [check_data.py](scripts/check_data.py) | 결측·중복 여부, 행별 값과 합계 확인 |
 | 지역별 히트맵 | [crime_heatmap_2023.ipynb](notebooks/crime_heatmap_2023.ipynb) | [경남 비중](figures/gyeongnam_share.png), [경남 건수](figures/gyeongnam_counts.png), [전국 건수](figures/korea_counts.png) |
+| 경남 시·군별 상위 5곳 | [overview.py](scripts/overview.py) | [발생 건수와 발생률](figures/overview.png) |
 | 발생률과 지도 | [maps.py](scripts/maps.py) · [화면 서식](scripts/map_template.html) | [경남](figures/gyeongnam_rate.png), [전국](figures/korea_rate.png), [대화형 지도](reports/crime-map-2023.html), [발생률 표](data/rates_2023.csv) |
 | 노동범죄 포함 여부 | [composition.py](scripts/composition.py) | [발생률 비교](figures/labor_comparison.png) |
 | 세 도시가 차지한 비중 | [concentration.py](scripts/concentration.py) | [비중 막대그래프](figures/concentration.png) |
-| 시·군별 절도 | [regional_profile.py](scripts/regional_profile.py) | [절도 비중 점 그래프](figures/regional_profile.png) |
-| 시·도 간 비교 | [compare_regions.py](scripts/compare_regions.py) | [범죄 구성비 비교](figures/compare_regions.png) |
+| 시·군별 절도 | [regional_profile.py](scripts/regional_profile.py) | [절도 비중 가로 막대그래프](figures/regional_profile.png) |
+| 시·도 간 비교 | [compare_regions.py](scripts/compare_regions.py) | [범죄 유형별 묶은 막대그래프](figures/compare_regions.png) |
+
+## 도표 구성에 참고한 보고서
+
+아래 보고서에서는 지표를 설명하는 순서와 도표 형식을 참고했다. 이 분석의 수치는 경찰청의 2023년 범죄 발생 통계와 행정안전부의 2023년 12월 말 주민등록인구로 계산했다.
+
+| 발행 기관과 보고서 | 참고한 부분 | 이 보고서에 적용한 방식 |
+|:---|:---|:---|
+| 대검찰청 [2023 범죄분석 · 범죄개요](https://spo.go.kr/common/files/Download.do?cfGroup=COMMON&cfIdx=CF00000385&cfRename=8682cc6e-2ae4-40c4-9ecb-a5f4607a7c09.pdf) | 표 14, 그림 14 | 인구 10만 명당 범죄 발생 건수를 지역별로 비교하고 도표에 번호를 붙였다. |
+| 미국 법무부 사법통계국 [Criminal Victimization, 2023](https://bjs.ojp.gov/document/cv23.pdf#page=1) | 1쪽 주요 결과와 그림 1 | 첫 쪽에 주요 결과와 비교 그래프를 함께 실었다. |
+| 스코틀랜드 정부 [Recorded Crime in Scotland, 2024–25](https://www.gov.scot/binaries/content/documents/govscot/publications/statistics/2025/06/recorded-crime-scotland-2024-25/documents/recorded-crime-in-scotland-2024-25/recorded-crime-in-scotland-2024-25/govscot%3Adocument/Recorded%2BCrime%2Bin%2BScotland%252C%2B2024-25.pdf) | 그림 4 | 그림 6에서 경남 전체의 절도 비중을 시·군별 막대 사이에 넣고 색을 달리했다. |
+| 호주 뉴사우스웨일스주 범죄통계연구국 [NSW Recorded Crime Statistics, December Quarter 2024](https://bocsar.nsw.gov.au/documents/publications/rcs/rcs-quarterly/2024q4/NSW_Recorded_Crime_Dec_2024.pdf#page=25) | 그림 3.8 | 그림 7에서 범죄 유형마다 경남과 나머지 16개 시·도의 막대를 한 쌍으로 묶었다. |

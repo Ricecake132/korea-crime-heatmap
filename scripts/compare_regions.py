@@ -53,66 +53,65 @@ def compare():
 
 
 def draw(shares, totals):
+    """한 범죄 유형에 두 막대를 배치하고 오른쪽에 %포인트 차이를 표시한다."""
     fonts = korean_fonts()
-    width, height = 1220, 686
-    fig = Figure(figsize=(width / 100, height / 100), facecolor="white")
+    width, height = 1220, 816
+    fig = Figure(figsize=(width/100, height/100), facecolor="white")
     ax = fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(height, 0))
     ax.set_axis_off()
+    ink, teal, blue = "#142D46", "#14766F", "#233E72"
+    muted, grid = "#405B70", "#DCE5E9"
+    nums = [fm.FontProperties(family="DejaVu Sans", weight=w) for w in ("normal", "bold")]
 
-    def text(x, y, content, size=18, color=NAVY, bold=False, align="left"):
-        prop = fm.FontProperties(fname=fonts[int(bold)], size=size * 0.72)
-        ax.text(x, y, content, ha=align, va="center", color=color, fontproperties=prop)
+    def text(x, y, content, size=20, color=ink, bold=False, align="left", numeric=False):
+        font = nums[int(bold)] if numeric else fm.FontProperties(fname=fonts[int(bold)])
+        ax.text(x, y, content, ha=align, va="center", color=color, fontproperties=font,
+                fontsize=size*.72, zorder=5)
 
-    def marker(x, y, local):
-        # 사각형과 원이 겹쳐도 두 기호를 구분할 수 있도록 바깥 크기를 달리한다.
-        ax.plot(x, y, marker="o" if local else "D", ms=9 if local else 10,
-                mec="white" if local else SLATE, mew=1.1 if local else 1.7,
-                mfc=TEAL if local else "white", zorder=5 if local else 4)
-
-    text(38, 44, "경남과 나머지 16개 시도의 범죄 구성비", 32, bold=True)
-    text(38, 89, "2023년 국내 발생 건수 상위 8개 중분류", 19, SLATE)
-    text(1182, 89, f"경남 {totals['경남']:,}건    그 외 16개 시도 {totals['그 외']:,}건",
-         18, SLATE, align="right")
-
-    left, end = 38, 1182
-    x_gn, x_other, x_diff = 882, 1056, end - 12
-    plot_x = lambda pct: 217 + pct * 21.2
-    ax.hlines([120, 169, 593], left, end, color="#B0C0CB", lw=0.9)
-    text(50, 144, "범죄 유형", 18, bold=True)
-    marker(x_gn - 82, 145, True)
-    text(x_gn, 144, "경남 (%)", 17, TEAL, True, "right")
-    marker(x_other - 152, 145, False)
-    text(x_other, 144, "그 외 16개 시도(%)", 16, SLATE, True, "right")
-    text(x_diff, 144, "차이 (%p)", 17, NAVY, True, "right")
+    left, right = 33, width-33
+    x0, x1 = 213, 941
+    top, step = 172, 71
+    bottom = top + len(shares)*step
+    text(left, 41, "경남과 나머지 16개 시·도의 범죄 유형별 비중", 36, bold=True)
+    text(right, 44, "2023년", 22, muted, True, "right")
+    text(left, 95, "전국 발생 건수 상위 8개 유형", 22, muted)
+    for x, c, s in [(516, teal, f"경남  {totals['경남']:,}건"),
+                    (786, blue, f"나머지 16개 시·도  {totals['그 외']:,}건")]:
+        ax.barh(95, 35, left=x, height=21, color=c, lw=0)
+        text(x+46, 95, s, 21.5, c, True)
+    ax.hlines(122, left, right, color=ink, lw=1.5)
+    ax.hlines([top, bottom], left, right, color="#91A8B4", lw=.94)
+    text(left+4, 147, "범죄 유형", 20, muted, True)
+    text(right-4, 147, "차이(%p)", 20, muted, True, "right")
     for pct in range(0, 26, 5):
-        x = plot_x(pct)
-        text(x, 144, f"{pct}%", 16, SLATE, align="center")
-        ax.vlines(x, 169, 593, color="#D7E1E7", lw=0.7, zorder=1)
+        x = x0+(x1-x0)*pct/25
+        text(x, 147, f"{pct}%", 18, muted, align="center", numeric=True)
+        ax.vlines(x, top, bottom, color=grid, lw=.92, zorder=1)
 
     focus = shares["차이"].abs().idxmax()
     for i, (name, row) in enumerate(shares.iterrows()):
-        y = 169 + (i + 0.5) * 53
+        y = top + (i+.5)*step
         highlight = name == focus
         if highlight:
-            ax.fill_between([left, end], y - 26.5, y + 26.5, color="#E7F5F1", lw=0, zorder=0)
-        if i > 0:
-            ax.hlines(y - 26.5, left, end, color="#E1E8EC", lw=0.55)
-        text(50, y - 1, name, 20, TEAL if highlight else NAVY, highlight)
-        a, b = plot_x(row["경남"]), plot_x(row["그 외"])
-        ax.hlines(y, min(a, b), max(a, b), color="#8CA4B6", lw=2.4)
-        marker(b, y, False)
-        marker(a, y, True)
-        text(x_gn, y - 1, f"{row['경남']:.2f}", 21, TEAL, True, "right")
-        text(x_other, y - 1, f"{row['그 외']:.2f}", 21, NAVY, highlight, "right")
-        delta = f"{row['차이']:+.2f}".replace("-", "−")
-        text(x_diff, y - 1, delta, 21, TEAL if highlight else NAVY, highlight, "right")
+            ax.axhspan(y-step/2, y+step/2, xmin=left/width, xmax=right/width,
+                       color="#FFF3D9", lw=0, zorder=0)
+        if i:
+            ax.hlines(y-step/2, left, right, color=grid, lw=.7, zorder=1)
+        text(left+4, y, name, 23, ink, True)
+        for key, dy, c in [("경남", -14, teal), ("그 외", 14, blue)]:
+            value = row[key]
+            bar = (x1-x0)*value/25
+            ax.barh(y+dy, bar, left=x0, height=24, color=c, lw=0, zorder=3)
+            text(x0+bar+12, y+dy, f"{value:.2f}%", 20, c, True, numeric=True)
+        diff = f"{row['차이']:+.2f}".replace("-", "−")
+        text(right-4, y, diff, 23, ink, True, "right", True)
 
-    text(left, 621, "구성비는 각 집단의 38개 중분류 합계를 기준으로 계산했다. 두 집단의 비중 차이(경남 − 그 외)는 반올림 전 수치로 구했다.", 16, SLATE)
-    text(left, 653, "자료  경찰청 「범죄 발생 지역별 통계」 2023년", 16, SLATE)
-    fig.savefig(OUTPUT, dpi=190, facecolor="white", bbox_inches=None, pad_inches=0)
+    text(left, bottom+35, "차이 = 경남 비중 − 나머지 16개 시·도 비중  ·  반올림 전 수치로 계산", 18, muted)
+    text(right, bottom+35, "자료  경찰청 「범죄 발생 지역별 통계」", 18, muted, align="right")
+    return fig
 
 
 if __name__ == "__main__":
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    draw(*compare())
+    draw(*compare()).savefig(OUTPUT, dpi=190, facecolor="white")
     print(OUTPUT)

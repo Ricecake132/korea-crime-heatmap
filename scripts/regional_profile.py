@@ -44,64 +44,62 @@ def regional_data():
 
 
 def draw(table, reference):
-    width, height = 1060, 1030
-    fig = Figure(figsize=(width / 100, height / 100), facecolor="white")
+    """시·군과 경남 전체를 같은 눈금에 놓고 절도 비중을 비교한다."""
+    width, height = 1160, 1160
+    fig = Figure(figsize=(width/100, height/100), facecolor="white")
     ax = fig.add_axes([0, 0, 1, 1], xlim=(0, width), ylim=(height, 0))
     ax.set_axis_off()
     korean = korean_fonts()
     numbers = [FontProperties(family="DejaVu Sans", weight=w) for w in ("normal", "bold")]
+    ink, teal, gold = "#142D46", "#176C70", "#E8AF36"
 
-    def label(x, y, value, size, color=NAVY, bold=False, align="left", numeric=False):
+    def label(x, y, value, size, color=ink, bold=False, align="left", numeric=False):
         font = (numbers if numeric else korean)[int(bold)]
         ax.text(x, y, value, ha=align, va="center", color=color,
-                fontproperties=font, fontsize=size * .72, zorder=5)
+                fontproperties=font, fontsize=size*.72, zorder=5)
 
-    left, right = 38, width - 38
-    x0, x1 = 151, 624
-    cols = (751, 878, right)
-    top, spacing = 190, 40
-    bottom = top + spacing * len(table)
+    # 도 전체는 시·군별 비중의 단순 평균이 아니라 18개 시·군의 합계로 계산한다.
+    series = table.copy()
+    series.loc["경남 전체"] = [table.theft.sum(), table.total.sum(), reference]
+    series = series.sort_values("share", ascending=False)
+    top, step = 180, 47
+    bottom = top + len(series)*step
+    left, right = 32, width-32
+    x0, x1 = 169, 799
 
-    def pos(share):
-        return x0 + (x1 - x0) * share / 30
+    label(left, 44, "경남 시·군별 절도 비중", 39, bold=True)
+    label(right, 46, "2023년", 22, SLATE, True, "right")
+    label(left, 96, "각 시·군에서 발생한 범죄 중 절도가 차지한 비율", 23, SLATE)
+    ax.barh(96, 32, left=right-207, height=20, color=gold, lw=0)
+    label(right, 96, f"경남 전체  {reference:.1f}%", 22, ink, True, "right")
+    ax.hlines(131, left, right, colors=ink, lw=1.55)
+    ax.hlines([top, bottom], left, right, colors="#8FA4B1", lw=.95)
+    label(left+4, 155, "시·군", 21, SLATE, True)
+    for x, heading in [(952, "절도(건)"), (right-4, "전체 범죄(건)")]:
+        label(x, 155, heading, 20, SLATE, True, "right")
+    for tick in range(0, 31, 5):
+        x = x0 + (x1-x0)*tick/30
+        label(x, 155, f"{tick}%", 18, SLATE, align="center", numeric=True)
+        ax.vlines(x, top, bottom, colors=GRID, lw=.9, zorder=1)
 
-    label(left, 42, "경남 시·군별 절도범죄 비중", 35, bold=True)
-    label(right, 44, "2023년", 21, SLATE, True, "right")
-    leaders = "와 ".join(table.index[table.share > reference])
-    label(left, 93, f"경남 전체 비중({reference:.1f}%)을 웃돈 곳은 {leaders}다.", 21, SLATE)
-    ax.hlines([130, bottom], left, right, colors=NAVY, lw=1.15)
-    ax.hlines(top, left, right, colors=GRID, lw=.9)
-    label(left, 159, "시·군", 18, SLATE, True)
-    for x, heading in zip(cols, ("절도 비중", "절도(건)", "전체(건)")):
-        label(x, 159, heading, 18, SLATE, True, "right")
-    for tick in (0, 10, 20, 30):
-        label(pos(tick), 159, f"{tick}%", 17, SLATE, align="center", numeric=True)
-        ax.vlines(pos(tick), top, bottom, colors=GRID, lw=.7, zorder=1)
-    label(pos(reference), 159, f"경남 {reference:.1f}%", 17, TEAL, True, "center")
-    ax.vlines(pos(reference), top, bottom, colors=TEAL,
-              linestyles=(0, (3, 2.5)), lw=1.25, zorder=3)
+    for i, (city, theft, total, share) in enumerate(series.itertuples()):
+        y = top + (i+.5)*step
+        province = city == "경남 전체"
+        if province:
+            ax.axhspan(y-step/2, y+step/2, xmin=left/width, xmax=right/width,
+                       color="#FFF3D9", lw=0, zorder=0)
+        if i and not province:
+            ax.hlines(y-step/2, left, right, color="#E3E9EC", lw=.55, zorder=.5)
+        bar = (x1-x0)*share/30
+        ax.barh(y, bar, left=x0, height=31, color=gold if province else teal,
+                edgecolor="none", zorder=3)
+        label(left+4, y, city, 23, ink, True)
+        label(x0+bar+12, y, f"{share:.1f}%", 22, ink, True, numeric=True)
+        label(952, y, f"{theft:,.0f}", 22, ink, True, "right", True)
+        label(right-4, y, f"{total:,.0f}", 22, ink, province, "right", True)
 
-    accent = {"진주시": TEAL, "창원시": RUST}
-    for i, (city, theft, total, share) in enumerate(table.itertuples()):
-        y = top + (i + .5) * spacing
-        color, focus = accent.get(city, NAVY), city in accent
-        label(left, y, city, 20, color, focus)
-        ax.hlines(y, x0, x1, colors="#ECF0F3", lw=.85, zorder=1)
-        ax.hlines(y, x0, pos(share), colors=color if focus else "#AFC2D0",
-                  lw=1.7 if focus else 1.15, zorder=2)
-        ax.scatter(pos(share), y, color=color, s=108 if focus else 66,
-                   edgecolors="white", linewidths=1.1, zorder=4)
-        values = (f"{share:.1f}%", f"{theft:,}", f"{total:,}")
-        for j, (x, value) in enumerate(zip(cols, values)):
-            label(x, y, value, 19, color, focus or j == 0, "right", True)
-
-    label(left, bottom + 29, "경남 전체", 20, TEAL, True)
-    aggregate = (f"{reference:.1f}%", f"{table.theft.sum():,}", f"{table.total.sum():,}")
-    for x, value in zip(cols, aggregate):
-        label(x, bottom + 29, value, 19, TEAL, True, "right", True)
-    ax.hlines(bottom + 58, left, right, colors=GRID, lw=.9)
-    label(left, bottom + 87, "절도 비중 = 절도 발생 건수 ÷ 전체 38개 중분류 발생 건수 × 100", 16, SLATE)
-    label(right, bottom + 87, "자료  경찰청 「범죄 발생 지역별 통계」", 16, SLATE, align="right")
+    label(left, bottom+38, "절도 비중 = 절도 건수 ÷ 해당 지역의 전체 범죄 건수 × 100", 18.5, SLATE)
+    label(right, bottom+38, "자료  경찰청 「범죄 발생 지역별 통계」", 18.5, SLATE, align="right")
     return fig
 
 
