@@ -1,0 +1,6 @@
+data/original_2023.csv -text
+data/crime_2023.csv -text
+*.png binary
+*.ipynb text eol=lf
+*.py text eol=lf
+*.md text eol=lf
