@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2023년 지역별 범죄 발생률 | 경남 시군과 전국 시도</title>
+<title>2023년 지역별 범죄 발생률 | 경남 시·군과 전국 시도</title>
 <style>
 :root { color-scheme:dark; --gold:#ffc000; --quiet:#bcbcbc; --rule:#383838 }
 * { box-sizing:border-box }
@@ -180,7 +180,7 @@ footer p+p { margin-top:7px }
     </svg>
     <figcaption id="legend">
       <div id="scale"></div>
-      <div class="guide"><span>인구 10만 명당 발생 건수</span><span>경계값은 오른쪽 구간에 포함</span></div>
+      <div class="guide"><span>인구 10만 명당 발생 건수</span><span>색이 짙을수록 발생률이 높습니다</span></div>
     </figcaption>
   </figure>
   <aside>
@@ -198,7 +198,7 @@ footer p+p { margin-top:7px }
     </section>
     <div class="tableHead">
       <h2 id="tableTitle">지역별 통계</h2>
-      <p>열 제목을 눌러 정렬</p><a href="#top">지도 보기 ↑</a>
+      <p>열 이름을 눌러 정렬하세요</p><a href="#top">지도 보기 ↑</a>
     </div>
     <div class="gridScroll" id="gridScroll">
       <table>
@@ -217,15 +217,15 @@ footer p+p { margin-top:7px }
 <footer>
   <section>
     <h2>집계 기준</h2>
-    <p>발생률은 2023년 한 해 동안 해당 지역에서 발생한 범죄 건수를 12월 말 주민등록인구로 나눈 뒤 10만을 곱한 값이다. 경남과 전국의 발생률은 각 범위의 총건수와 총인구로 계산했다.</p>
-    <p>주민등록인구에서 외국인은 제외했다. 범죄는 발생 장소를 기준으로 집계하므로 방문객이 관련된 사건도 포함될 수 있다. 주민 개인의 피해 확률을 뜻하지 않는다.</p>
-    <p>국외 발생분은 제외했다. 2023년 7월 대구로 편입된 군위군은 연말 행정구역에 맞춰 경북과 대구의 기록을 대구에 합산했다.</p>
+    <p>2023년 한 해 동안 그 지역에서 발생한 범죄 건수를 12월 말 주민등록인구로 나눈 뒤 10만을 곱했다. 경남과 전국의 평균은 지역별 범죄 건수와 인구를 각각 합산해 구했다.</p>
+    <p>범죄는 피해자가 어디에 살든 사건이 일어난 지역에서 집계한다. 주민등록인구에는 외국인이 포함되지 않는다. 이 때문에 지역별 발생률만으로 주민 개인의 피해 위험을 판단하기는 어렵다.</p>
+    <p>국외에서 발생한 1,484건은 제외했다. 군위군이 2023년 7월 대구로 편입되면서 경찰청은 군위군의 범죄 건수를 경북과 대구로 나눠 기록했다. 지도에서는 연말 행정구역에 맞춰 415건 모두 대구에 넣었다.</p>
   </section>
   <section>
     <h2>범례와 자료 출처</h2>
-    <p>전체 범죄는 2,400건부터 3,300건까지 300건 간격으로 구분했다. 중분류별로 전국 발생률의 50%, 80%, 120%, 150%를 유효숫자 두 자리로 반올림해 경계를 정했다. 지도 색은 반올림 전 발생률로 정했다.</p>
+    <p>경남은 청록색, 전국은 남색으로 표시했다. 두 지도 모두 인구 10만 명당 2,400건, 2,700건, 3,000건, 3,300건을 경계로 색이 짙어진다. 범죄 유형을 따로 고르면 구간도 달라진다. 이때는 해당 유형의 전국 발생률을 기준으로 50%, 80%, 120%, 150% 지점에서 색을 나눈다.</p>
     <p>경찰청 <a href="https://www.data.go.kr/data/3074462/fileData.do">범죄 발생 지역별 통계</a> · 행정안전부 <a href="https://jumin.mois.go.kr/">주민등록 인구통계</a></p>
-    <p>지도는 <a href="https://sgis.kostat.go.kr/">통계청 통계지리정보서비스(SGIS)</a>가 공공누리 제1유형으로 개방한 행정동 경계를 <a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a>가 가공한 자료(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)를 사용했다. 2023년 12월 31일 경계를 단순화하고 창원 5개 구를 합쳤다.</p>
+    <p>행정구역 경계는 <a href="https://sgis.kostat.go.kr/">통계청 SGIS</a>가 공공누리 제1유형으로 공개한 자료를 바탕으로 <a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a>가 가공했다(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). 2023년 12월 31일 기준이며 창원시 5개 구는 하나로 합쳤다.</p>
   </section>
 </footer>
 </main>
@@ -233,7 +233,7 @@ footer p+p { margin-top:7px }
 'use strict';
 const data=__MAP_DATA__;
 const $ = id => document.getElementById(id);
-const palette = ['#DDEEEB','#9DCCC7','#54A09F','#176C70','#032F30'];
+const palettes = __MAP_PALETTES__;
 const all = '전체 범죄';
 const names = {gn:'경남',kr:'전국'};
 const choices = {gn:'창원시',kr:'경남'};
@@ -258,6 +258,7 @@ function svg(tag, attrs, parent) {
 }
 
 function drawMap() {
+  const palette = palettes[scope];
   for (const id of ['areas','leaders','labels','scale']) $(id).replaceChildren();
   $('areaTitle').textContent = (scope==='gn' ? '경남 18개 시·군' : '전국 17개 시도') + ' · ' + type;
   for (const [i,color] of palette.entries()) {
@@ -316,7 +317,7 @@ function drawTable() {
     const tr = $('entries').insertRow();
     const button = document.createElement('button');
     const chip = document.createElement('i');
-    chip.style.backgroundColor = palette[band(row.rate)];
+    chip.style.backgroundColor = palettes[scope][band(row.rate)];
     button.append(chip,row.name);
     tr.insertCell().append(button);
     for (const val of [number(row.count),number(row.pop),fmt(row.rate)]) tr.insertCell().textContent=val;
@@ -346,15 +347,15 @@ function select(name, syncTable) {
   $('rate').textContent = fmt(active.rate);
   $('count').textContent = number(active.count)+'건';
   $('pop').textContent = number(active.pop)+'명';
-  $('reference').textContent = names[scope]+' 전체 · 인구 10만 명당';
+  $('reference').textContent = names[scope]+' 평균 · 인구 10만 명당';
   $('refRate').textContent = fmt(total)+'건';
   const max = Math.max(total, active.rate, 0.001) * 1.05;
   $('regionalBar').style.width = active.rate/max*100+'%';
   $('referenceTick').style.left = total/max*100+'%';
   const difference = active.rate-total;
-  const comparison = Math.abs(difference)<0.5*10**(-digits)
-    ? '전체와 같은 수준' : '전체보다 '+fmt(Math.abs(difference))+'건 '+(difference>0?'높음':'낮음');
-  $('delta').textContent = names[scope]+' '+comparison;
+  const comparison = Math.abs(difference) < 0.5 * Math.pow(10, -digits)
+    ? '과 같은 수준' : '보다 '+fmt(Math.abs(difference))+'건 '+(difference>0?'많음':'적음');
+  $('delta').textContent = names[scope]+' 평균'+comparison;
   if (syncTable) {
     const container = $('gridScroll');
     const activeBox = active.tr.getBoundingClientRect();

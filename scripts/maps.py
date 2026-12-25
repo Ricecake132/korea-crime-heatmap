@@ -19,7 +19,10 @@ SCOPE = {"gn": ("경남 시군", "gyeongnam"), "kr": ("전국 시도", "korea")}
 ALL = "전체 범죄"
 INK, SUB, GOLD = "#1F2A44", "#2C3E5D", "#D4AF37"
 TEAL, GRAY = "#176C70", "#5B6C78"
-SCALE = ["#DDEEEB", "#9DCCC7", "#54A09F", TEAL, "#032F30"]
+PALETTES = {
+    "gn": ["#DDEEEB", "#9DCCC7", "#54A09F", TEAL, "#032F30"],
+    "kr": ["#E5EDF9", "#ABC1E5", "#7195D0", "#355A9A", "#142D5A"],
+}
 CUTS = [2400, 2700, 3000, 3300]
 
 # 좁은 지역에서는 글자를 도형 밖으로 빼고 안쪽 기준점에 연결한다.
@@ -125,18 +128,19 @@ def for_browser(table, shapes):
 
 
 def render_map(ax, key, table, shapes, font, bold):
+    scale = PALETTES[key]
     ax.set(xlim=(0, 900), ylim=(900, 0), aspect="equal")
     ax.set_axis_off()
     rates = table[ALL] * 100000 / table.인구
     for name, (rings, pos, anchor) in shapes.items():
         level = bisect_right(CUTS, rates[name])
         path = PlotPath.make_compound_path(*(PlotPath(r, closed=True) for r in rings))
-        ax.add_patch(PathPatch(path, facecolor=SCALE[level], edgecolor="#FFFFFF",
+        ax.add_patch(PathPatch(path, facecolor=scale[level], edgecolor="#FFFFFF",
                                linewidth=0.8, joinstyle="round", zorder=1))
     for name, (_, (x, y), anchor) in shapes.items():
         level = bisect_right(CUTS, rates[name])
         c = "white" if level > 2 and not anchor else "#091932"
-        edge = "white" if anchor else SCALE[level]
+        edge = "white" if anchor else scale[level]
         if anchor:
             end = x + (35 if x < anchor[0] else -35)
             elbow = end + (27 if x < anchor[0] else -27)
@@ -154,6 +158,8 @@ def render_map(ax, key, table, shapes, font, bold):
 def graphic(key, table, shapes):
     from matplotlib.patches import Rectangle
 
+    scale = PALETTES[key]
+    accent = scale[3]
     w, h = 1440, 1190
     fig = Figure(figsize=(w/100, h/100), facecolor="white")
     ax = fig.add_axes([0, 0, 1, 1], xlim=(0, w), ylim=(h, 0))
@@ -171,8 +177,8 @@ def graphic(key, table, shapes):
     rate = (100000*table[ALL]/table.인구).sort_values(ascending=False)
     baseline = 100000*table[ALL].sum()/table.인구.sum()
     text(42, 55, f"{area} {units}별 범죄 발생률", 43, INK, True)
-    text(43, 107, "2023년 발생 건수 기준  ·  주민등록인구 10만 명당 건수", 22, SUB)
-    text(1395, 51, f"{area} 전체    {baseline:,.1f}건", 31, TEAL, True, "right")
+    text(43, 107, "2023년  ·  주민등록인구 10만 명당 범죄 발생 건수", 22, SUB)
+    text(1395, 51, f"{area} 평균    {baseline:,.1f}건", 31, accent, True, "right")
     text(1395, 104, f"발생 {table[ALL].sum():,}건   /   인구 {table.인구.sum():,}명",
          21, SUB, False, "right")
     rect(42, 143, 1354, 3, INK)
@@ -190,23 +196,23 @@ def graphic(key, table, shapes):
     rh = 790/len(rate)
     for i, (name, r) in enumerate(rate.items()):
         y = 230 + (i+.5)*rh
-        color = SCALE[bisect_right(CUTS, r)]
+        color = scale[bisect_right(CUTS, r)]
         text(left+6, y, name, 21.5, INK, True)
         text(left+201, y, f"{table.loc[name, ALL]:,}", 21, SUB, False, "right")
         rect(left+226, y-7, 105*r/6000, 14, color, "#698990", .32)
-        text(right-5, y, f"{r:,.1f}", 21.5, TEAL if r>baseline else INK, True, "right")
+        text(right-5, y, f"{r:,.1f}", 21.5, accent if r>baseline else INK, r>baseline, "right")
         rect(left, 230+(i+1)*rh, right-left, 1, "#DDE4E9")
     rect(left, 1020, right-left, 1.5, INK)
 
     step = 156
-    for i, color in enumerate(SCALE):
+    for i, color in enumerate(scale):
         rect(83+i*step, 1037, step-1, 19, color, "#739299" if not i else "none", .45)
     text(83, 1081, "낮음", 18, GRAY)
     text(83+5*step, 1081, "높음", 18, GRAY, False, "right")
     for i, cut in enumerate(CUTS, 1):
         text(83+i*step, 1080, f"{cut:,}", 20, SUB, True, "center")
-    text(right, 1051, "표의 막대는 인구 10만 명당 건수에 비례한다.", 17, GRAY, False, "right")
-    text(right, 1081, "구간 경계에 해당하는 값은 더 진한 색으로 표시했다.", 17, GRAY, False, "right")
+    text(right, 1051, "막대가 길수록 인구 10만 명당 발생 건수가 많다.", 17, GRAY, False, "right")
+    text(right, 1081, f"{area} 평균을 넘는 수치는 굵게 표시했다.", 17, GRAY, False, "right")
     rect(42, 1111, 1354, 1, "#A6B5C2")
     text(42, 1149, "자료  경찰청 범죄 발생 지역별 통계 · 행정안전부 주민등록인구(2023년 12월 말)", 17.8, GRAY)
     text(right, 1149, "경계  통계청 SGIS(공공누리 제1유형) · vuski/admdongkor(CC BY 4.0)",
@@ -227,7 +233,8 @@ def main():
         fig = graphic(key, table, shapes)
         fig.savefig(ROOT / f"figures/{SCOPE[key][1]}_rate.png", dpi=180)
     html = Path(__file__).with_name("map_template.html").read_text(encoding="utf-8")
-    assert html.count("__MAP_DATA__") == 1
+    assert html.count("__MAP_DATA__") == html.count("__MAP_PALETTES__") == 1
+    html = html.replace("__MAP_PALETTES__", json.dumps(PALETTES))
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     (ROOT / "reports/crime-map-2023.html").write_text(
         html.replace("__MAP_DATA__", data), encoding="utf-8"
